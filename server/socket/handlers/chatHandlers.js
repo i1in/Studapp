@@ -152,7 +152,7 @@ export function registerChatHandlers(io, socket) {
                     } else if (presencePayload.length > 0) {
                         socket.emit('presence:state', presencePayload);
                     }
-                    
+
                     console.log(`[WS Presence] synced presence info for ${presencePayload.length} members in chatId=${targetChatId} for userId=${myId}`);
                 }
             } catch (presenceError) {
@@ -166,14 +166,14 @@ export function registerChatHandlers(io, socket) {
                 limit: 50,
                 order: [['createdAt', 'DESC']],
                 include: [
-                    { 
-                        model: User, 
-                        as: 'sender', 
-                        attributes: ['id', 'firstName', 'lastName', 'avatarUrl'], 
-                        required: false 
+                    {
+                        model: User,
+                        as: 'sender',
+                        attributes: ['id', 'firstName', 'lastName', 'avatarUrl'],
+                        required: false
                     },
-                    { 
-                        model: MessageAttachment, 
+                    {
+                        model: MessageAttachment,
                         as: 'attachments',
                         attributes: ['id', 'url', 'originalName', 'mimeType', 'size', 'width', 'height', 'thumbnailUrl', 'sortOrder']
                     },
@@ -216,11 +216,11 @@ export function registerChatHandlers(io, socket) {
 
                 finalTargetUserIds = [Number(targetUserId)];
 
-                let chat = await Chat.findOne({
+                chat = await Chat.findOne({
                     where: { type: 'direct' },
                     include: [
                         { model: ChatMember, as: 'members', where: { userId: myId, leftAt: null }, attributes: [] },
-                        { model: ChatMember, as: 'allMembers', where: { userId: targetUserId, leftAt: null }, attributes: [] }
+                        { model: ChatMember, as: 'allMembers', where: { userId: finalTargetUserIds[0], leftAt: null }, attributes: [] }
                     ]
                 });
 
@@ -234,7 +234,7 @@ export function registerChatHandlers(io, socket) {
 
                     await ChatMember.bulkCreate([
                         { chatId: chat.id, userId: myId, role: 'member' },
-                        { chatId: chat.id, userId: targetUserId, role: 'member' }
+                        { chatId: chat.id, userId: finalTargetUserIds[0], role: 'member' }
                     ]);
                 }
             } else if (targetType === 'group' || targetType === 'channel') {
@@ -320,7 +320,7 @@ export function registerChatHandlers(io, socket) {
 
             const myPayload = { ...basePayload };
             if (targetType === 'direct') {
-                const companionUser= myPayload.allMembers.find(m => m.userId === finalTargetUserIds[0]);
+                const companionUser = myPayload.allMembers.find(m => m.userId === finalTargetUserIds[0]);
                 if (companionUser && companionUser.user) {
                     myPayload.companion = companionUser.user;
                 }

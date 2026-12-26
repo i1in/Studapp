@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LogoutButton } from '../shared/app-buttons/logout-button/logout-button';
 import { useGetProfileByIdQuery } from '../../features/api/user/userApi';
@@ -12,7 +13,10 @@ import { FeedIcon } from '../shared/app-icons/feed-icon';
 import { ChatsIcon } from '../shared/app-icons/chats-icon';
 
 import styles from './app-menu.module.css';
+
 import { OptionIcon } from '../shared/app-icons/option-icon';
+import { LiquidGlassBox } from '../../hooks/useLiquidGlass';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 type MenuVariant = 'sidebar' | 'inline' | 'messenger';
 
@@ -29,13 +33,15 @@ export function AppMenu({
     onCloseDrawer,
     onOpenDrawer,
     hideOnMobile,
-    variant = 'inline',
+    variant: variantProp = 'inline',
 }: Props) {
     const location = useLocation();
     const { data: currentUser, isLoading } = useGetProfileByIdQuery();
     console.log(currentUser);
 
-    const isChatsPage = location.pathname === AppRoute.Chats;
+    const isDesktop = useMediaQuery('(min-width: 768px)');
+
+    const variant: MenuVariant = variantProp === 'sidebar' && !isDesktop ? 'inline' : variantProp;
 
     const menuClassName = [
         styles.bottomBar,
@@ -47,8 +53,10 @@ export function AppMenu({
         .filter(Boolean)
         .join(' ');
 
+    const Wrapper = variant === 'inline' ? LiquidGlassBox : 'div';
+
     return (
-        <nav className={`${menuClassName}`} data-variant={variant}>
+        <Wrapper className={`${menuClassName}`} data-variant={variant}>
             <div className={styles.navLinks}>
                 <MenuButton
                     to={AppRoute.Main}
@@ -103,6 +111,6 @@ export function AppMenu({
                     className={styles.sidebarOnly}
                 />
             </div>
-        </nav>
+        </Wrapper>
     );
 }

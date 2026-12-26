@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { AppMenu } from '../../app-menu/app-menu';
 import styles from './app-layout.module.css';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BackIcon } from '../app-icons/back-icon';

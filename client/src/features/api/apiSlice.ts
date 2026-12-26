@@ -22,6 +22,37 @@ const baseQuery = fetchBaseQuery({
 
 const mutex = new Mutex();
 
+async function doRefresh(
+    api: Parameters<BaseQueryFn>[1],
+    extraOptions: Parameters<BaseQueryFn>[2]
+) {
+    if (mutex.isLocked()) {
+        await mutex.waitForUnlock();
+        return true;
+    }
+
+    const release = await mutex.acquire();
+
+    try {
+        const res = await baseQuery({
+            url: '/refresh',
+            method: 'POST',
+        }, api, extraOptions);
+
+
+        if (res.data) {
+            api.dispatch(setToken((res.data as { token: string }).token));
+            return true;
+        }
+
+        if (res.error?.status === 401) api.dispatch(logout());
+
+        return false;
+    } finally {
+        release();
+    }
+}
+
 const baseQueryWithReauth: BaseQueryFn<
     string | FetchArgs,
     unknown,
@@ -29,38 +60,37 @@ const baseQueryWithReauth: BaseQueryFn<
 > = async (args, api, extraOptions) => {
     await mutex.waitForUnlock();
 
+    const url = typeof args === 'string' ? args : args.url;
+    const skipReauth = url === '/refresh' || url === '/login'
+
+    if (!skipReauth && isExpiring((api.getState() as RootState).auth.token)) {
+        await doRefresh(api, extraOptions);
+    }
+
     let result = await baseQuery(args, api, extraOptions);
 
-    if (result.error && result.error.status === 401) {
-        if (!mutex.isLocked()) {
-            const release = await mutex.acquire();
-
-            try {
-                const refreshResult = await baseQuery(
-                    { url: '/refresh', method: 'POST' },
-                    api,
-                    extraOptions,
-                );
-
-                if (refreshResult.data) {
-                    const { token } = refreshResult.data as { token: string };
-                    api.dispatch(setToken(token));
-
-                    result = await baseQuery(args, api, extraOptions);
-                } else {
-                    api.dispatch(logout());
-                }
-            } finally {
-                release();
-            }
-        } else {
-            await mutex.waitForUnlock();
+    if (result.error?.status === 401 && !skipReauth) {
+        if (await doRefresh(api, extraOptions)) {
             result = await baseQuery(args, api, extraOptions);
         }
     }
 
     return result;
 };
+
+function isExpiring(token: string | null, skewSec = 30): boolean {
+    if (!token) return false;
+
+    try {
+        const payload = JSON.parse(
+            atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+        )
+
+        return payload.exp * 1000 - Date.now() < skewSec * 1000;
+    } catch {
+        return false;
+    }
+}
 
 export const api = createApi({
     reducerPath: 'api',

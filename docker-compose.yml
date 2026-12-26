@@ -1,10 +1,8 @@
-version: "3.8"
-
 services:
   postgres:
     image: postgres:15-alpine
     container_name: studapp_db
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: super
       POSTGRES_PASSWORD: super
@@ -13,24 +11,31 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U super -d studapp_test" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   server:
     build: ./server
     container_name: studapp_server
-    restart: always
+    restart: unless-stopped
     ports:
       - "5001:5001"
     env_file:
       - ./server/.env
     environment:
       - DB_HOST=postgres
+      - PORT=5001
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   client:
     build: ./client
     container_name: studapp_client
-    restart: always
+    restart: unless-stopped
     ports:
       - "80:80"
     depends_on:

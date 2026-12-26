@@ -319,7 +319,7 @@ export async function getUsers(req, res, next) {
         const adaptedUsers = users.map(user =>
             adaptUsersToClient(user)
         )
-        
+
         return res.json(adaptedUsers);
     } catch (err) {
         next(err);
@@ -360,7 +360,7 @@ export async function getUsersByFaculty(req, res, next) {
         console.error('[getUsersByFaculty Critical Error]:', err);
         next(err);
     }
-} 
+}
 
 export function getPresence(req, res, next) {
     const userId = Number(req.params.id);

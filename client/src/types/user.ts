@@ -1,6 +1,6 @@
 export interface UserRooler {
     id: number,
-    email:string,
+    email: string,
     firstName: string,
     lastName: string,
     username: string,

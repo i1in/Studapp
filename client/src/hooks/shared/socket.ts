@@ -1,4 +1,5 @@
 import { io } from 'socket.io-client';
+import { store } from '../../store/store';
 
 const SOCKET_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
 
@@ -7,6 +8,7 @@ export const socket = io(SOCKET_URL, {
     reconnectionAttempts: 5,
     reconnectionDelay: 1000,
     autoConnect: false,
+    auth: cb => cb({ token: store.getState().auth.token }),
 });
 
 export function connectSocket(token: string) {

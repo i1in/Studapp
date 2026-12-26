@@ -1,7 +1,6 @@
 .layout {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 3rem); /* 3rem - высота appmenu на мобилках */
     overflow: hidden;
     background: var(--background);
 }
@@ -44,12 +43,16 @@
 }
 
 .content {
-    flex: 1;
     overflow-y: auto;
+    padding-bottom: 4rem;
+
+    height: 100vh;
 }
 
 .padded {
-    padding: 1rem;
+    padding-top: 1rem;
+    padding-left: 1rem;
+    padding-right: calc(1rem - var(--scrollbar-width, 0px));
 }
 
 @media screen and (min-width: 768px) {
@@ -60,5 +63,9 @@
 
     .headerExtraMobile {
         display: none;
+    }
+
+    .content {
+        padding-bottom: 0;
     }
 }

@@ -32,7 +32,7 @@ export function initSocket(httpServer) {
             socket.user = encoded;
             next();
         } catch (e) {
-            next(new Error('AUTH_TOKEN_INVALID'));
+            next(new Error('OAUTH_TOKEN_INVALID'));
         }
     });
 

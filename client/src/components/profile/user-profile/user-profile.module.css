@@ -1,105 +1,313 @@
 .userProfile {
-    display: flex;
-    flex-direction: column;
-    padding: 1rem;
-    gap: 1rem;
+    --banner-h: 14rem;
+    --avatar: 6rem;
+    --blur-base: 24px;
+    position: relative;
+    container-type: inline-size;
+    /* нужно для единиц cqi ниже */
     border-radius: var(--border-radius);
 }
 
-/* Динамические фоны в зависимости от роли */
+@media (min-width: 768px) {
+    .userProfile {
+        --banner-h: 18rem;
+        --avatar: 8rem;
+    }
+}
+
+/* ===== Шапка ===== */
+.banner {
+    position: relative;
+    height: var(--banner-h);
+    overflow: hidden;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.bannerImg {
+    position: absolute;
+    inset: -40px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(calc(var(--blur-base) + var(--p, 0) * 16px)) saturate(1.3);
+    transform: scale(calc(1 + var(--p, 0) * .08));
+    opacity: .75;
+    will-change: filter, transform;
+    background-repeat: no-repeat;
+}
+
+/* закрашивание цветом body при прокрутке */
+.bannerFade {
+    position: absolute;
+    inset: 0;
+    background: var(--background);
+    opacity: var(--p, 0);
+}
+
+/* постоянный мягкий переход к фону внизу шапки */
+.banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 40%, var(--background) 100%);
+}
+
+/* градиенты по роли — фон, если нет аватара */
 .studentBg {
-    background: #939e9c;
     background: radial-gradient(circle, rgba(147, 158, 156, 1) 0%, rgba(109, 129, 148, 1) 100%);
 }
 
 .teacherBg {
-    background: #004173;
     background: radial-gradient(circle, rgba(0, 65, 115, 1) 0%, rgba(53, 141, 230, 1) 100%);
 }
 
 .adminBg {
-    background: #730000;
     background: radial-gradient(circle, rgba(115, 0, 0, 1) 0%, rgba(181, 56, 56, 1) 100%);
 }
 
-.userBio {
+/* ===== Содержимое ===== */
+.heroContent {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1rem;
+    padding: 0 1.25rem 1.25rem;
+    margin-top: calc(var(--avatar) / -2);
 }
 
-.userAvatar {
+.center {
     display: flex;
+    flex-direction: column;
     align-items: center;
-}
-
-.userAvatarImg {
-    width: 6rem;
-    height: 6rem;
-    border: 1px solid rgba(0, 0, 0, .4);
-    border-radius: 50%; /* 🔥 Сразу делаем круглой здесь, без класса .rounded */
-}
-
-.userBioBlock {
-    display: flex;
+    gap: .4rem;
     width: 100%;
-    flex-direction: column;
-    align-items: center;
-    gap: .3rem;
-}
-
-.userNames {
-    color: var(--color-primary);
-    font-size: 1.4rem;
-}
-
-.userStatusText {
-    display: flex;
-    justify-content: center;
+    min-width: 0;
     text-align: center;
-    width: 100%;
-    color: var(--color-tip);
-    background-color: transparent;
-    border: none;
-    font-size: .9rem;
 }
 
-.userStatusText:focus-visible {
+.avatarWrap {
+    position: relative;
+}
+
+.avatar {
+    width: var(--avatar);
+    height: var(--avatar);
+    border: 4px solid rgba(var(--background-rgb));
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+@property --fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+.bubble {
+    --lines: 2;
+    --avail: calc((100cqi - var(--avatar)) / 2 - 1.5rem);
+    /* свободное место слева от аватара */
+    interpolate-size: allow-keywords;
+    /* плавная ширина там, где браузер умеет */
+
+    position: absolute;
+    left: calc(100% - .5rem);
+    bottom: 65%;
+    width: max-content;
+    max-width: min(12rem, var(--avail));
+    /* одинаковый в обоих состояниях: перенос строк не меняется */
+    padding: .4rem .7rem;
+    background: var(--bubble-bg);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 1.1rem;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--color-primary);
+    font-size: clamp(.72rem, 2.6cqi, .9rem);
+    line-height: 1.25;
+    text-align: left;
+    transform-origin: bottom right;
+    transition: width .35s cubic-bezier(.2, .9, .3, 1);
+    animation: bubblePop .25s cubic-bezier(.2, .9, .3, 1.2);
+}
+
+/* «хвостик»: две точки в сторону аватара */
+.bubble::before,
+.bubble::after {
+    content: '';
+    position: absolute;
+    background: var(--bubble-bg);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 50%;
+}
+
+.bubble::after {
+    width: .6rem;
+    height: .6rem;
+    left: -1rem;
+    bottom: -.65rem;
+}
+
+.bubble::before {
+    width: .35rem;
+    height: .35rem;
+    left: -1.5rem;
+    bottom: -1.05rem;
+}
+
+.bubbleBody {
+    --fade: 0px;
+    max-height: calc(var(--lines) * 1.25em);
+    overflow: hidden;
+    transition: height .35s cubic-bezier(.2, .9, .3, 1), --fade .35s ease;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+}
+
+.bubbleBody[data-open='true'] {
+    max-height: none;
+}
+
+.bubbleBody[data-fade='true'] {
+    --fade: 1.1em;
+}
+
+.bubbleText {
+    display: block;
+    width: 100%;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: none;
+    font: inherit;
+    text-align: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    white-space: pre-wrap;
+}
+
+.bubbleText:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.bubbleInput {
+    display: block;
+    width: min(10.6rem, calc(var(--avail) - 1.4rem));
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: none;
+    font: inherit;
+    resize: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.bubbleInput:focus-visible {
     outline: none;
 }
 
-.collapsed {
-    display: none;
+/* у владельца без статуса: приглушённая подсказка */
+.bubbleEmpty {
+    color: var(--color-tip);
+    border-style: dashed;
 }
 
-.userAdditional {
-    display: flex;
-    justify-content: space-evenly;
+@keyframes bubblePop {
+    from {
+        opacity: 0;
+        transform: scale(.85);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .bubble,
+    .bubbleBody {
+        transition: none;
+        animation: none;
+    }
+}
+
+.name {
+    margin: 0;
+    color: var(--color-primary);
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.username {
+    color: var(--color-tip);
+}
+
+.status {
     width: 100%;
+    max-width: 28rem;
+    padding: 0;
+    color: rgba(255, 255, 255, .75);
+    background: transparent;
+    border: none;
+    font-size: .95rem;
+    text-align: center;
 }
 
-.userAdditionalBlock {
+.status:focus-visible {
+    outline: none;
+}
+
+.status::placeholder {
+    color: var(--color-tip);
+}
+
+/* роль и факультет */
+.side {
+    position: absolute;
+    top: calc(var(--avatar) / 2 + .25rem);
+    right: 1.25rem;
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
     gap: .2rem;
+    /* не заходит на аватар: половина свободной ширины справа от него */
+    max-width: calc((100cqi - var(--avatar)) / 2 - 1.75rem);
+    font-size: clamp(.72rem, 2.6cqi, .95rem);
 }
 
-.userAdditionalLabel {
-    display: flex;
-    align-items: flex-end;
-    color: var(--color-secondary);
-    font-size: small;
-    font-weight: 700;
-    gap: .1rem;
+.side>* {
+    width: fit-content;
+    max-width: 100%;
+    text-align: right;
 }
 
-.icon {
-    display: flex;
-    align-items: flex-end;
+@media (min-width: 768px) {
+    .side {
+        top: calc(var(--avatar) / 2 + .5rem);
+        gap: .5rem;
+    }
 }
 
-.userAdditionalText {
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
     color: var(--color-primary);
-    font-size: medium;
+    font-weight: 700;
+}
+
+.actions {
+    width: min(100%, 22rem);
+}
+
+.notFound {
+    padding: 2rem;
+    color: var(--color-tip);
+    text-align: center;
 }

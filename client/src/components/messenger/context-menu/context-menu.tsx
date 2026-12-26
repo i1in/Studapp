@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './context-menu.module.css';
+import { LiquidGlassBox } from '../../../hooks/useLiquidGlass';
 
 interface Props {
     coords: { x: number; y: number; isOpen: boolean };
@@ -82,7 +83,7 @@ export function ContextMenu({
     if (!shouldRender) return null;
 
     return createPortal(
-        <div
+        <LiquidGlassBox
             ref={menuRef}
             className={`${styles.menu} ${isOpen ? styles.visible : ''}`}
             role="menu"
@@ -95,7 +96,7 @@ export function ContextMenu({
             onAnimationEnd={handleAnimationEnd}
         >
             {children}
-        </div>,
+        </LiquidGlassBox>,
         document.body
     )
 }

@@ -1,3 +1,5 @@
+import { authApi } from "../../../../features/api/auth/authApi";
+import { setToken, logout } from "../../../../features/api/auth/authSlice";
 import { editMessage, deleteMessage, updateReaction } from "../../../../features/api/messenger/messagesSlice";
 import { setActiveChat, addNewChat, setUserTyping, setUsersPresence, updateUserPresence } from "../../../../features/api/messenger/messengerSlice";
 import { AppDispatch, store, RootState } from "../../../../store/store";
@@ -6,9 +8,12 @@ import { socket } from "../../socket";
 import { socketEmitters } from "../../socketEmitters";
 import { startHeartbeat } from "../../socketHeartbeat";
 
+let authRetries = 0;
+
 export function registerCoreListeners(dispatch: AppDispatch) {
 
     const onConnect = () => {
+        authRetries = 0;
         startHeartbeat();
         console.log('[WS] Connected: ' + socket.id);
 
@@ -19,7 +24,28 @@ export function registerCoreListeners(dispatch: AppDispatch) {
         console.log('[WS] Disconnected: ' + reason);
     }
 
-    const onConnectError = (err: SocketErrorPayload) => {
+    const onConnectError = async (err: SocketErrorPayload) => {
+        if (!/TOKEN/.test(err.message)) return;
+
+        if (authRetries++ >= 1) {
+            console.error('[WS] Authentication failed after 2 attempts. Disconnecting socket.');
+            store.dispatch(logout());
+            return;
+        }
+
+        try {
+            const { token } = await store.dispatch(authApi.endpoints.refresh.initiate()).unwrap();
+            store.dispatch(setToken(token));
+            socket.connect();
+        } catch (error) {
+            if (error && typeof error === 'object' && 'status' in error && (error as any).status === 401) {
+                console.error('[WS] Token refresh failed with 401. Logging out.');
+                store.dispatch(logout());
+            }
+
+            console.error('[WS] Token refresh failed with an unexpected error:', error);
+        }
+
         console.log('[WS] connect_error:', err.message);
     }
 
@@ -33,7 +59,7 @@ export function registerCoreListeners(dispatch: AppDispatch) {
         const state = store.getState();
         const myId = state.auth.userId;
 
-        dispatch(addNewChat({chat: chatPayload, myId}));
+        dispatch(addNewChat({ chat: chatPayload, myId }));
 
         if (chatPayload.createdBy === myId && state.messenger.activeChatId === -chatPayload.companion?.id) {
             dispatch(setActiveChat(chatPayload.id));
@@ -43,7 +69,7 @@ export function registerCoreListeners(dispatch: AppDispatch) {
     const onChatCreateSuccess = ({ chatId }: { chatId: number }) => {
         console.log('[WS] Chat created successfully, opening room: ', chatId);
 
-       // dispatch(setActiveChat(chatId));
+        // dispatch(setActiveChat(chatId));
 
         socketEmitters.joinChat(chatId);
     };
